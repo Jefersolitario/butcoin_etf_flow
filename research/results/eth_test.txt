@@ -1,0 +1,35 @@
+Ether flow days: 591, 2024-07-23 .. 2026-11-27; of which also in the Bitcoin table: 591
+missing prices: Ether at entry 0, Bitcoin at entry 0, Ether at session 0
+
+== THE TEST: long periods, Ether return in the direction of the Ether ETF flow sign
+   n 126, mean +30.9 bps (t 0.70), median -4.1, right direction 50.0%
+   sign-shuffle p (one-sided, 20,000 draws): 0.2411
+   grade by the pre-registered rule: SAME SIGN, NOT SIGNIFICANT
+   sd of a long-period Ether return: 492 bps; inflow signs among these periods: 50.8%
+
+== 1. Ordinary periods
+   n 451, mean +2.4 bps (t 0.15), median -3.1, right direction 49.7%
+
+== 2. The wait alone (entry -> 10:00 ET of the next session), long periods
+   n 126, mean -44.9 bps (t -1.08), median -39.2, right direction 44.4%
+
+== 3. By calendar year, long periods
+   2024: n 25, mean +13.1 bps (t 0.11), median -62.5, right direction 44.0%
+   2025: n 55, mean +26.1 bps (t 0.38), median +4.2, right direction 52.7%
+   2026: n 46, mean +46.2 bps (t 0.74), median +11.0, right direction 50.0%
+   total 3889 bps; 5 best 7100, 5 worst -5411; without the 5 best and 5 worst: mean +19.0 bps (t 0.59)
+
+== 4. Rules on Ether (entry 10:00 ET, long/short, 10 bps a side, 1,000 USD)
+   R1 sign of the last flow: Sharpe 0.08, net +116 USD, changes of position 204, rotation p 0.295; ordinary periods -186 USD (459), long periods +302 USD (131)
+   R3 sign of the 5-day sum: Sharpe 0.23, net +320 USD, changes of position 67, rotation p 0.307; ordinary periods -385 USD (456), long periods +705 USD (130)
+   1,000 USD long re-set at each entry: Sharpe -0.21; Ether 3,442 -> 1,646 (-52.2%)
+
+== 5. Independence from Bitcoin (long periods)
+   correlation of Ether and Bitcoin long-period returns: 0.81; the two flow signs agree on 74.6% of them
+   a. Ether minus Bitcoin, in the direction of the Ether flow: n 126, mean +5.9 bps (t 0.22), median +25.4, right direction 53.2%
+   b. flow signs differ: Ether in the direction of the Ether flow: n 32, mean -146.6 bps (t -1.78), median -124.9, right direction 31.2%
+      (the same number with the opposite sign is Ether in the direction of the Bitcoin flow)
+      flow signs agree:  Ether in the direction of both flows:   n 94, mean +91.3 bps (t 1.80), median +56.4, right direction 56.4%
+   c. Bitcoin on this window and clock, in the direction of the Bitcoin flow: n 126, mean +71.4 bps (t 2.52), median +26.5, right direction 53.2%
+      Ether in the direction of the Bitcoin flow:                             n 126, mean +105.3 bps (t 2.45), median +75.2, right direction 59.5%
+      Bitcoin in the direction of the Ether flow:                             n 126, mean +25.0 bps (t 0.86), median -18.7, right direction 48.4%
