@@ -1,6 +1,6 @@
 # Copying US spot Bitcoin ETF flows: correlation with price, and a backtest
 
-**Status (29 Nov 2026, reviewed the same day at the owner's request):** daily study finished. **Grade by the rule fixed in advance: supported.** No strategy is on the dashboard yet: it needs a repository to live in (section 10). No independent reviewer has run on this study; the session that ran it reviewed its own work (section 12).
+**Status (29 Nov 2026, reviewed the same day at the owner's request):** daily study finished. **Grade by the rule fixed in advance: supported.** Paper trading starts on 30 Nov 2026 from `Jefersolitario/butcoin_etf_flow`, role `monitor`; the dashboard does not list it yet, and the Ether test is planned but not run (section 13). No independent reviewer has run on this study; the session that ran it reviewed its own work (section 12).
 
 **Correction after the review (section 12).** The code, the clocks and the data held up: no look-ahead, and an event-by-event rebuild reproduces the profit within 2%. Several statements in the first version of this document did not, and they are corrected in place below:
 - The effect is **not a daily one. It sits in the periods that contain a weekend or a holiday** (22% of periods, 79% to 96% of the rules' profit). On ordinary 24-hour days the tradeable drift is +8 bps (t 0.8), about the size of the costs.
@@ -15,7 +15,7 @@ The grade is unchanged, because the rule was fixed in advance and none of its in
 
 **The idea tested.** Trackers publish the daily net flow of the US spot Bitcoin ETFs. Buy Bitcoin after inflow days, sell or short after outflow days. The owner chose: Bitcoin only, free data, the daily version first, the intraday "front-run the number" version only if the daily one shows something, and a paper strategy if a rule clears a Sharpe of 1 after costs.
 
-**Where the files are.** Scripts, pre-registration and results are in the research session's workspace (`/home/claude/research/etf_flows/`, local git history). They are not in any repository yet.
+**Where the files are.** The paper trader is on `main` of https://github.com/Jefersolitario/butcoin_etf_flow. The study's scripts, pre-registrations, results and this report are archived on that repository's `research` branch.
 
 Research only. No orders, no keys.
 
@@ -215,15 +215,15 @@ A true intraday estimate needs ETF volume and premium data during the session, w
 - The 7 transcribed days without a second source (15 to 23 Oct 2026), beyond row sums.
 - Per-fund revisions (only totals could be compared across vintages).
 - Prices from one venue (Bitstamp); fills at a minute close, no spread model beyond the 10 bps.
-- Funding and borrow. A long/short rule on perpetuals pays or receives funding; a rough range is a few percent a year either way, against a backtest return of 31% to 58%.
+- Funding and borrow. *Estimated on 29 Nov 2026 from Binance's BTCUSDT perpetual funding history (public copy on GitHub, to 31 Oct 2026):* the 5-day rule would have paid 86 USD net on 1,000 over 2.7 years (32 a year: 134 paid while long, 48 received while short) and the sign rule 58 (21 a year), against backtest profits of 1,586 and 998. Other venues differ; not modelled in the paper book.
 - Farside's terms for automated reading.
 
 ## 10. Next step
 
 Revised after the review.
 
-1. **Paper trade it, as `monitor`, with honest expectations.** R3 (sign of the 5-day flow sum, long/short, 09:30 ET) and R1 (sign of the day's flow), both fixed by this document, with every day's PnL tagged "ordinary" or "weekend/holiday". At the effect measured here the long periods need about 104 observations, close to two years, to reach t 2 on new data; at half the effect, more than seven years. A paper trade will not settle this quickly. The job must log the time each fund's number first appears. Needed from the owner: a repository for the publisher, and a flow source a scheduled job can read (Farside refused automated reads from here).
-2. **Ether ETFs (from July 2024) as the fast second sample.** The same split, fixed in advance: does Friday's Ether ETF flow sign predict Ether's weekend? About 120 weekends already exist. Ether's weekends move with Bitcoin's, so it is a partial check, not an independent one.
+1. **Paper trade it, as `monitor`, with honest expectations.** *Started on 29 Nov 2026, section 13.* R3 (sign of the 5-day flow sum, long/short, 09:30 ET) and R1 (sign of the day's flow), both fixed by this document. The published rows are per UTC day and carry no "ordinary" or "weekend/holiday" tag; the split has to be computed from the dates. At the effect measured here the long periods need about 104 observations, close to two years, to reach t 2 on new data; at half the effect, more than seven years. A paper trade will not settle this quickly. The job logs when each session total first appears at its source; per-fund times are not available from that source.
+2. **Ether ETFs (from July 2024) as the fast second sample.** *Pre-registered, blocked on the flow history, section 13.2.* The same split, fixed in advance: does Friday's Ether ETF flow sign predict Ether's weekend? About 120 weekends already exist. Ether's weekends move with Bitcoin's, so it is a partial check, not an independent one.
 3. **Ordinary days at publication time.** With the log from step 1, test entering when IBIT's number lands (around 00:00 to 02:00 ET) instead of 09:30. The backtest hints at +20 bps a day against 6 bps of costs, t 1.7: not established.
 4. **Intraday estimate** only if a source of intraday ETF volume and premium is available.
 5. **Not proposed:** a weekend-only rule. It would have shown a Sharpe of 1.03 here, but it was found by looking, on 157 periods, and its weekend leg was strong only in 2024.
@@ -339,4 +339,28 @@ On ordinary days R1 earns 389 USD before costs and pays 347 in costs.
 - **Why that deserves less trust than the headline p-values:** the split was found by looking; weekend returns are fat-tailed and five news weekends carry half of the leg; no mechanism is established (the funds do not trade at weekends, and the one mechanism proposed here was wrong).
 - **Why it is not nothing:** the long periods paid in each of the three years for both rules; the weekend follows the flow and not the price; trimming both tails strengthens it.
 - **What it takes to know:** about 104 more long periods (two years) at the measured effect, or the Ether sample in section 10.
-- **Not done:** an independent reviewer; publication times for 2024 and 2025; funding costs.
+- **Not done:** an independent reviewer; publication times for 2024 and 2025. Funding costs were estimated afterwards (section 9).
+
+## 13. Paper trading and the Ether test (29 Nov 2026)
+
+### 13.1 Paper trading
+
+- **Repository:** https://github.com/Jefersolitario/butcoin_etf_flow. Three modules, about 270 lines: `book.py` (rules, entry clock, PnL of a book), `sources.py` (flow table, Bitcoin price), `run.py` (the job). Four tests, passing on GitHub.
+- **Strategies:** `etf_flow_5d` (R3, sign of the 5-day flow sum) and `etf_flow_1d` (R1, sign of the last session), 1,000 USD long/short, 10 bps a fill, both `monitor`.
+- **Decision:** once per session, by the first run at or after 09:30 New York time on the next calendar day, with the flow table as that run saw it and at the Bitcoin price of that minute. A late run fills late; nothing is back-dated.
+- **Book:** a fixed Bitcoin quantity per holding spell, PnL per UTC day, the bookkeeping of section 12.4. The repository's engine reproduces the review's event-by-event rebuild to 1e-12 on 1,016 days.
+- **Backtest as published** (16 Feb 2024 to 28 Nov 2026): `etf_flow_5d` +1,586 USD, Sharpe 1.20, 155 fills; `etf_flow_1d` +998 USD, Sharpe 0.76, 439 fills. The dashboard's own loader reads the files without error and computes the same figures.
+- **Paper book:** starts flat on 30 Nov 2026 and opens at its first run with the standing signal (short: the last five sessions total about -2,312 million USD).
+- **Job:** five runs a day (13:40, 14:40, 17:40, 21:40 and 00:25 UTC). It logs every new or revised session total with the time it was seen, and refuses to publish if a published day would change.
+
+Differences from the backtest, and what is not verified:
+- **The live flow source is not Farside.** Farside refuses automated reads, and working around that was not done. The job reads the open JSON of The Commoner Bitcoin ETF Tracker by TFTC (CC BY 4.0), which takes its recent days from SoSoValue and refreshes at 02:00 and 10:00 UTC. On the five latest sessions it differs from Farside by at most 0.2 million USD. Signs can differ on days close to zero.
+- **Publication times are logged at that source's two refreshes a day**, not per fund. The per-fund timing that section 10 asked for cannot be logged from it.
+- **The live fetches have not run yet.** The job could not be started by hand from the session (GitHub refused the dispatch). The flow fetch is first exercised by the next scheduled run, the price fetch and the first paper decision by the 00:25 UTC run on 30 Nov. The tests cover the logic, not the two outside endpoints.
+- **Dashboard:** the source block is in the repository's README; it has not been added to `portfolio-trading-strategies`.
+
+### 13.2 The Ether test: planned, not run
+
+- The plan is fixed in `research/eth/PREREG_ETH.md` on the `research` branch, written before any Ether data was read: one test (long periods, return in the direction of the Ether flow sign, sign-shuffle p), three possible grades, and the comparisons that separate it from Bitcoin.
+- Ether prices are in hand (Coinbase hourly candles from a public GitHub collection), which moves the entry to 10:00 New York time; the plan was amended for that before reading anything.
+- **Blocked on the flow history.** The 29 monthly Ether tables of the republisher need page reads that require the owner's approval, and the owner was away. A free API key for that site, or for SoSoValue, would do the same job.
