@@ -28,6 +28,8 @@ Backtest, 16 Feb 2024 to 28 Nov 2026, after costs, Sharpe on daily PnL times the
 - It rests on 157 such periods, the weekend leg was strong only in 2024, and five news weekends carry half of it.
 - Ten days made 59% of the first rule's profit, and 2025 lost money.
 - Perpetual funding is not in the numbers. On Binance's history it would have cost the first rule about 32 USD a year.
+- A second sample did not confirm it. The same test on the Ether ETFs, fixed in advance, came back with the same sign
+  and not significant: +31 bps over 126 such periods (t 0.7). Ether's own flow said nothing about Ether.
 - At the measured effect, about two years of paper trading are needed to confirm or reject it.
 
 ## How it runs
