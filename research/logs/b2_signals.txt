@@ -1,0 +1,4 @@
+residual flow: 599 days, first 2024-07-11, out-of-sample R2 of the flow model 0.470
+signals written: data/signals.parquet 723
+first valid day per signal: {'flow_z': '2024-02-09', 'flow_sign': '2024-02-09', 'resid_z': '2024-07-11', 'flow5_z': '2024-02-15'}
+valid days per signal: {'flow_z': 703, 'flow_sign': 703, 'resid_z': 599, 'flow5_z': 699}

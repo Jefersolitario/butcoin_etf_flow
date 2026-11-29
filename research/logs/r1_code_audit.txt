@@ -1,0 +1,44 @@
+== 1. Clocks
+  16:00 ET stamps equal to a pandas recomputation: 723 of 723
+  09:30 ET next-day stamps equal to a pandas recomputation: 723 of 723
+  E1 minus the 16:00 cut-off: min 17.50 h, max 17.50 h
+  E1(t) before 16:00 ET of the next trading day on all days: True
+  E1 strictly increasing: True; shortest step 24.0 h, longest 96.0 h
+  length of the holding period after a flow day, by weekday of the flow (hours, share of days):
+    Mon: 24h x138
+    Tue: 24h x147, 48h x3
+    Wed: 24h x139, 48h x8
+    Thu: 24h x137, 96h x6
+    Fri: 71h x3, 72h x126, 73h x3, 96h x12
+    2024-03-08 (Fri): cut-off Fri 21:00 UTC, entry Sat 09 Mar 14:30 UTC
+    2024-03-11 (Mon): cut-off Mon 20:00 UTC, entry Tue 12 Mar 13:30 UTC
+    2024-11-01 (Fri): cut-off Fri 20:00 UTC, entry Sat 02 Nov 13:30 UTC
+    2024-11-04 (Mon): cut-off Mon 21:00 UTC, entry Tue 05 Nov 14:30 UTC
+    2026-11-25 (Wed): cut-off Wed 21:00 UTC, entry Thu 26 Nov 14:30 UTC
+    2026-11-27 (Fri): cut-off Fri 21:00 UTC, entry Sat 28 Nov 14:30 UTC
+
+== 2. Look-ahead test: scramble everything after day T, rebuild the signals, compare days up to T
+  T = day 150 (2024-08-16): largest change in any signal on days <= T: 0.00e+00; (signals after T did change: True)
+  T = day 300 (2025-03-25): largest change in any signal on days <= T: 0.00e+00; (signals after T did change: True)
+  T = day 450 (2025-10-28): largest change in any signal on days <= T: 0.00e+00; (signals after T did change: True)
+  T = day 600 (2026-06-04): largest change in any signal on days <= T: 0.00e+00; (signals after T did change: True)
+  T = day 700 (2026-10-27): largest change in any signal on days <= T: 0.00e+00; (signals after T did change: True)
+  verdict: no signal uses information from after its own day
+
+== 3. PnL engine against hand-computed cases
+  [+1,+1,-1] on returns [+1%,-2%,+3%], 10 bps a side: [9.0, -20.0, -32.0]  expected [9.0, -20.0, -32.0]
+  perfect foresight on the E1 grid (sign of the same period's return): Sharpe 15.9  (the pre-registered rules reach 0.8 to 1.3, so they are nowhere near a leak of that kind)
+  2,000 coin-flip position series, same costs: mean Sharpe -0.56, 95th percentile 0.42, 99th 0.79
+
+== 4. Event-driven rebuild from minute prices (fixed BTC quantity per spell, marked every UTC midnight)
+  R3 5-day sum, long/short: total 1586 USD, Sharpe on UTC-day PnL x sqrt(365) 1.20, max drawdown -444 USD, position changes 79, calendar days 1017
+  R1 sign, long/short     : total 1099 USD, Sharpe on UTC-day PnL x sqrt(365) 0.83, max drawdown -461 USD, position changes 221, calendar days 1023
+  buy-and-hold            : total 133 USD, Sharpe on UTC-day PnL x sqrt(365) 0.07, max drawdown -1268 USD, position changes 2, calendar days 1017
+  report (daily re-set to 1,000 USD, Sharpe x sqrt(252) on trading-day periods): R3 1,604 USD and 1.34; R1 1,119 USD and 0.93; buy-and-hold 0.40
+  first and last three R3 fills (UTC):
+    2024-02-16 Fri 14:30 open  at 52,212
+    2024-03-21 Thu 13:30 close at 67,593
+    2024-03-21 Thu 13:30 open  at 67,593
+    2026-10-31 Sat 13:30 close at 77,331
+    2026-10-31 Sat 13:30 open  at 77,331
+    2026-11-28 Sat 14:30 close at 59,250

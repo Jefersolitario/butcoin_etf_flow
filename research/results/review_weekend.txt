@@ -1,0 +1,42 @@
+== 1. The surviving test (flow_z -> return from one entry to the next) by kind of period
+   all periods                        n  702  slope +0.201% per sd (t 2.38)   mean in the flow's direction +21.6 bps (t 2.11), median +10.6, right direction 51.7%
+   ordinary 24-hour periods           n  545  slope +0.097% per sd (t 1.09)   mean in the flow's direction +7.8 bps (t 0.76), median +0.3, right direction 50.1%
+   periods with a weekend or holiday  n  157  slope +0.653% per sd (t 2.64)   mean in the flow's direction +69.5 bps (t 2.46), median +49.2, right direction 57.3%
+   average length: ordinary 24 h, weekend or holiday 73 h; per 24 hours the drift is 7.8 bps against 22.9 bps
+   difference between the two kinds (Welch t on the mean): 2.05
+
+== 2. Rule PnL by kind of period (E1, long/short, 10 bps a side, USD on 1,000)
+   R1 sign       ordinary: 542 periods, net +42 (gross +389), +0.08 a period, Sharpe of these alone 0.05
+                 weekend/holiday: 156 periods, net +977 (gross +1069), +6.26 a period, Sharpe of these alone 2.79
+                 weekend/holiday net by year: 2024 +522, 2025 +100, 2026 +354 | ordinary net by year: 2024 +85, 2025 +8, 2026 -51
+   R3 5-day sum  ordinary: 542 periods, net +331 (gross +452), +0.61 a period, Sharpe of these alone 0.40
+                 weekend/holiday: 156 periods, net +1272 (gross +1306), +8.15 a period, Sharpe of these alone 3.68
+                 weekend/holiday net by year: 2024 +541, 2025 +284, 2026 +447 | ordinary net by year: 2024 +244, 2025 -335, 2026 +422
+                 of R3's 10 best periods, 7 contain a weekend or holiday; their dates: 2024-02-23*, 2024-03-01*, 2024-07-12*, 2024-08-02*, 2024-11-08*, 2025-02-21*, 2025-11-19, 2026-02-20*, 2026-08-18, 2026-08-19
+
+== 3. The wait while US markets are shut: 09:30 ET of the day after the flow -> 09:30 ET of the next session
+   157 waits: mean in the flow's direction +60.9 bps (t 2.43), median +37.2, right direction 54.8%
+   by year: 2024: +146.3 bps (n 52, t 2.8), 2025: +27.9 bps (n 57, t 0.7), 2026: +7.5 bps (n 48, t 0.2)
+   after inflow days: n 88, mean raw return +80.0 bps, median +62.4
+   after outflow days: n 69, mean raw return -36.5 bps, median +9.0
+   total 9558 bps; the 5 best waits 5264, the 5 worst -2874; mean without the 5 best +28.3 bps (t 1.46); without the 5 best and 5 worst +48.8 (t 2.76)
+   the 5 best: 2024-08-02 flow -237, weekend -21.8%; 2025-02-28 flow +94, weekend +9.8%; 2025-04-04 flow -65, weekend -7.5%; 2024-11-08 flow +293, weekend +6.9%; 2024-07-12 flow +310, weekend +6.7%
+   permutation of the flow signs among these waits (20,000 draws): p 0.0102 one-sided
+   rotation of the signs among these waits by 5 or more: p 0.0134 one-sided
+   weekend return against what was known on Friday night (Newey-West 3 lags):
+     flow_z alone                                               t: +1.52  (n 157)
+     Friday's return alone                                      t: -0.04  (n 157)
+     5-day return alone                                         t: +0.44  (n 157)
+     Fri 16:00 -> Sat 09:30 return alone                        t: +1.64  (n 157)
+     flow_z + Friday's return + 5-day return + Fri-night return t: +1.77, -0.89, +0.21, +1.71  (n 157)
+     weekend return in the direction of the sign of Friday's return: +8.1 bps (t 0.32, n 157)
+     weekend return in the direction of the sign of the 5-day return: +21.5 bps (t 0.85, n 157)
+     weekend return in the direction of the sign of the flow: +60.9 bps (t 2.43, n 157)
+     weekend return in the direction of the sign of the 5-day flow sum: +31.5 bps (t 1.24, n 157)
+
+== 4. Ordinary 24-hour days: drift in the flow's direction from different entry times to the next 09:30 ET entry
+   entry 00:00 ET: +19.2 bps (t 1.56, n 545)
+   entry 02:00 ET: +20.1 bps (t 1.68, n 545)
+   entry 04:00 ET: +16.5 bps (t 1.44, n 545)
+   entry 09:30 ET: +7.8 bps (t 0.76, n 545)
+   the flow changes sign on 31% of days, so a rule that follows the sign pays about 6.2 bps a day in costs at 10 bps a side

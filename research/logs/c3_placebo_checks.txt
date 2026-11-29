@@ -1,0 +1,4 @@
+(a) rotation placebo on 702 days, 300 simulations: rejects a true null 0.043 of the time at nominal 0.05; finds a planted +0.20% per unit effect 0.49 of the time
+(b) observed Sharpe on the common grid: R1 0.85, R2 0.76, R3 1.34, R4 0.73
+    best of the four under a common rotation: median 0.23, 95th pct 1.08; share of rotations whose best rule reaches 1.34 or more: 0.020
+    eight flow-sum windows (1 to 20 days): median Sharpe 0.81, mean 0.80; share of rotations with a median at least that high: 0.011

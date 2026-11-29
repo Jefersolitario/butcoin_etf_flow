@@ -1,0 +1,18 @@
+== a. The other surviving test (resid_z, one period ahead) and the 5- and 10-day flow_z tests, by kind of first period
+   resid_z  ordinary         slope +0.255% t +2.17 n 465
+   resid_z  weekend/holiday  slope +0.651% t +1.92 n 133
+   flow_z   ordinary         slope +0.097% t +1.09 n 545
+   flow_z   weekend/holiday  slope +0.653% t +2.64 n 157
+== b. IBIT's dating by regime: correlation of IBIT's flow with the return of the day before / the same day
+   2024                       IBIT 0.41 / 0.08    other funds 0.25 / 0.46
+   2025 to 28 Jul (cash)      IBIT 0.41 / 0.02    other funds 0.24 / 0.52
+   29 Jul 2025 on (in-kind)   IBIT 0.38 / 0.33    other funds 0.20 / 0.50
+   correlation of the other funds' flow with IBIT's flow of the same date 0.22, with IBIT's flow dated one day later 0.47
+   re-dated total (other funds of day t + IBIT's number dated t+1): correlation with the return of the day before 0.26, same day 0.51; as published: 0.40, 0.42
+   day-to-day autocorrelation: published total 0.54, re-dated total 0.45
+== c. How long a paper trade needs
+   weekend/holiday periods: mean/sd per period 0.197; periods for t = 2 at the same effect 104 (1.9 years); at half the effect 414 (7.6 years)
+   all periods: mean/sd per period 0.080; periods for t = 2 at the same effect 631 (2.6 years); at half the effect 2522 (10.3 years)
+== d. A weekend-only version of the sign rule, for scale (post hoc, not a tested rule)
+   in the market only over weekend/holiday periods, sign of the last flow: Sharpe 1.03, net 768 USD, trades 299, in market 22%, max drawdown -285; by year 2024 +449, 2025 +26, 2026 +292; rotation p 0.005
+   its 156 bets: winners 57%; best 5 = 507 USD, worst 5 = -420 USD

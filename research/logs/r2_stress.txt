@@ -1,0 +1,77 @@
+/home/claude/research/etf_flows/scripts/r2_stress.py:155: RuntimeWarning: invalid value encountered in scalar divide
+  t = x.mean() / (x.std(ddof=1) / np.sqrt(len(x)))
+== A. Dating of the flows: correlation of each fund's flow with the return of day t-1, t, t+1
+   fund        t-1      t    t+1   share of |flow|
+   IBIT       0.39   0.18   0.09   0.46
+   FBTC       0.23   0.42   0.03   0.21
+   ARKB       0.19   0.34   0.07   0.10
+   GBTC       0.01   0.11   0.01   0.12
+   BITB       0.07   0.44   0.06   0.05
+   Total      0.40   0.42   0.09   
+   IBIT: US$m per 1% return of the same day +16.3, of the day before +30.9
+   other funds: US$m per 1% return of the same day +34.3, of the day before +17.6
+
+== B. If IBIT's number were not in the table at the entry time (E1 entry, long/short, 10 bps)
+   full table (as reported)   R1 sign: Sharpe 0.85 (p 0.018)   R3 5-day sum: Sharpe 1.34 (p 0.008)
+   IBIT one day stale         R1 sign: Sharpe 0.66 (p 0.041)   R3 5-day sum: Sharpe 0.98 (p 0.035)
+   other funds only           R1 sign: Sharpe 0.77 (p 0.026)   R3 5-day sum: Sharpe 0.47 (p 0.126)
+   sign of the full table equals sign with IBIT stale on 83% of days; 5-day sums agree on 95%
+
+== C. Shifting the whole trading clock (entry and exit) by hours from 09:30 ET
+   entry (ET)                   R1 Sharpe      p  R3 Sharpe      p
+   20:00 same evening *              1.31  0.002       1.30  0.006
+   00:00 *                           1.10  0.005       1.22  0.011
+   02:00                             1.17  0.008       1.36  0.006
+   04:00                             1.17  0.006       1.37  0.006
+   09:30 (reported)                  0.85  0.018       1.34  0.008
+   11:00                             0.81  0.021       1.52  0.003
+   12:30                             0.80  0.029       1.46  0.002
+   14:00                             0.69  0.041       1.28  0.008
+   16:00                             0.27  0.144       1.11  0.014
+   * before the last fund's number was posted on the days that could be checked (23:45 to 02:12 ET)
+
+== D. Where the drift is earned: return in the direction of the flow (bps), per leg
+   leg                                                                     all days          24h days       Fri/holiday
+   cut-off -> 09:30 next calendar day (before entry)                  12.0 (t  1.8)     14.4 (t  1.7)      4.0 (t  0.5)
+   entry -> 09:30 of the next session (weekend or holiday wait)       13.6 (t  2.4)      0.0 (t  nan)     60.9 (t  2.4)
+   next session, 09:30 -> 16:00                                        1.0 (t  0.1)     -0.7 (t -0.1)      6.7 (t  0.4)
+   night after, 16:00 -> next entry                                    7.1 (t  1.1)      8.5 (t  1.1)      1.9 (t  0.1)
+   days: all 703, 24h 546, Fri/holiday 157
+   inside the next session (all days), return in the direction of the flow:
+     09:30 -> 11:00:   -5.7 bps (t -1.2)
+     11:00 -> 12:30:   -0.5 bps (t -0.1)
+     12:30 -> 14:00:    0.9 bps (t 0.3)
+     14:00 -> 16:00:    6.2 bps (t 2.0)
+
+== E. R3: the first period after each change of position against all other periods
+   first period after a change: 78 periods, PnL 343 USD (+4.4 a period)
+   all other periods:           620 periods, PnL 1261 USD (+2.0 a period), Sharpe of these alone 1.20
+   costs are all charged on first periods (155 USD); before costs they made 498 USD
+
+== F. Mechanism: next-session return (E1 -> 16:00 ET of day t+1) on today's flow, with and without tomorrow's flow
+   today's flow alone: +0.157% per sd (t 2.22)
+   with tomorrow's flow added (not knowable in advance): today's -0.414% (t -5.19), tomorrow's +1.033% (t 11.57)
+   correlation of flow_z with the next day's flow_z: 0.55
+
+== G. Outliers: the one-day test (flow_z -> return from E1 to the next E1) without leaning on extremes
+   Spearman rank correlation 0.060 (p 0.1107); Pearson 0.083
+   returns winsorised at 1% and 99%: slope +0.187% (t 2.30); as reported +0.201% (t 2.38)
+   the next period moved in the flow's direction on 51.7% of 702 days (binomial p against 50%: 0.3854)
+   base rate: 52.6% of periods were up and 58.1% of flows were positive, so chance agreement is 50.4%
+
+== H. Price-trend rule given the same clock (return measured up to the entry price itself)
+   sign of the last  1 periods' return: Sharpe -0.08 (p 0.212), trades 366
+   sign of the last  5 periods' return: Sharpe 0.14 (p 0.277), trades 142
+   sign of the last 10 periods' return: Sharpe 0.28 (p 0.215), trades 108
+   sign of the last 20 periods' return: Sharpe 0.50 (p 0.139), trades 74
+
+== I. Second placebo: positions cut into 20-day blocks and shuffled (5,000 draws)
+   R1 sign        observed 0.85; shuffled blocks: median -0.28, 95th pct 0.71; p 0.0292
+   R3 5-day sum   observed 1.34; shuffled blocks: median -0.28, 95th pct 0.75; p 0.0050
+
+== J. Same trades, different bookkeeping (R3 and R1, long/short, 10 bps)
+   R3 5-day sum   constant 1,000 USD, booked per UTC day, x sqrt(365): Sharpe 1.23, total 1597 USD | report (trading-day periods, x sqrt(252)): 1.34
+   R1 sign        constant 1,000 USD, booked per UTC day, x sqrt(365): Sharpe 0.78, total 1019 USD | report (trading-day periods, x sqrt(252)): 0.93
+   always long    constant 1,000 USD, booked per UTC day, x sqrt(365): Sharpe 0.32, total 416 USD | report (trading-day periods, x sqrt(252)): 0.40
+   (fixed BTC quantity per spell, per UTC day, from part 1: R3 1.20, R1 0.83, a real buy-and-hold of 1,000 USD 0.07)
+   a real buy-and-hold of 1,000 USD from the first R3 entry to the last: +135 USD in total (52,212 -> 59,250); the 'always long, re-set daily' line earns 385 USD because it sells into rises and buys into falls every day

@@ -1,0 +1,8 @@
+1. correlations of flow with the return of day t-1, t, t+1
+   0.4005  0.4161  0.0908
+2. flow_z -> next day at E1: slope 0.2007%  t 2.3804  n 702
+   flow_z -> next day at E0: slope 0.2863%  t 3.0674  n 702
+3. R1 sign: Sharpe 0.9303  ann return 40.18%  total 1119.2 USD  max DD -397.7  trades 220  days 702
+3. R3 trend5: Sharpe 1.3441  ann return 57.89%  total 1603.5 USD  max DD -409.9  trades 78  days 698
+3. buy-and-hold (R1 grid): Sharpe 0.4011  ann return 17.38%  total 484.3 USD  max DD -691.8  trades 1  days 702
+4. Bitstamp minute close at 00:00 UTC against the owner's stored daily closes: 1039 days, median |gap| 5.5 bps, 99th pct 56.2 bps, max 114.4 bps; daily-return correlation 0.99676

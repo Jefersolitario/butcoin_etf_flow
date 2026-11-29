@@ -1,0 +1,35 @@
+snapshot : 692 rows  2024-01-11 .. 2026-10-14
+transcr. : 31 rows  2026-10-15 .. 2026-11-27
+[github_snapshot_2026-10-15] rows where funds do not add up to Total (gap > 0.25): 0 of 692; max |gap| 0.00
+[transcribed_2026-11-29] rows where funds do not add up to Total (gap > 0.25): 0 of 31; max |gap| 0.00
+weekend rows: 0
+calendar gaps of 5+ days: []
+null Totals: 0 | zero Totals: 0
+vintage overlap: 328 days 2024-01-11 .. 2025-05-02
+  |revision| >  0.05: 0
+  |revision| >   1.0: 0
+  |revision| >  10.0: 0
+  |revision| >  50.0: 0
+  sign flips: 0
+  largest revisions:
+shape: (8, 4)
+┌────────────┬───────────┬────────┬─────┐
+│ Date       ┆ Total_old ┆ Total  ┆ d   │
+│ ---        ┆ ---       ┆ ---    ┆ --- │
+│ date       ┆ f64       ┆ f64    ┆ f64 │
+╞════════════╪═══════════╪════════╪═════╡
+│ 2024-01-11 ┆ 655.3     ┆ 655.3  ┆ 0.0 │
+│ 2024-01-12 ┆ 203.0     ┆ 203.0  ┆ 0.0 │
+│ 2024-01-16 ┆ -52.7     ┆ -52.7  ┆ 0.0 │
+│ 2024-01-17 ┆ 453.8     ┆ 453.8  ┆ 0.0 │
+│ 2024-01-18 ┆ -126.6    ┆ -126.6 ┆ 0.0 │
+│ 2024-01-19 ┆ 43.6      ┆ 43.6   ┆ 0.0 │
+│ 2024-01-22 ┆ -87.4     ┆ -87.4  ┆ 0.0 │
+│ 2024-01-23 ┆ -106.1    ┆ -106.1 ┆ 0.0 │
+└────────────┴───────────┴────────┴─────┘
+dates only in old vintage: []
+dates only in new snapshot (before old vintage end): []
+Total flow US$m: mean 70.9  sd 342.5  median 44.5  min -1113.7  max 1373.8  share positive 0.584
+IBIT share of sum |flow|: 0.464
+autocorrelation of Total at lags 1,2,3,5: [0.537, 0.273, 0.199, 0.102]
+written data/flows.parquet 723 rows
