@@ -39,11 +39,31 @@ def test_published_backtest_is_reproduced(monkeypatch: pytest.MonkeyPatch) -> No
 
 def test_one_decision_per_session_and_not_before_its_entry_time(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sources, "btc_usd", lambda at: 60_000.0)
-    no_decisions = pl.DataFrame(schema=run.TABLES["decisions"])
+    no_log = pl.DataFrame(schema=run.TABLES["flow_log"])
     sessions = [dt.date(2026, 11, day) for day in (23, 24, 25, 27, 30)]            # the newest is a Monday
     flows = pl.DataFrame({"flow_date": sessions, "flow_usd_m": [-569.7, -231.4, -453.0, -389.0, 120.0]})
-    assert run.decide(no_decisions, flows, dt.datetime(2026, 12, 1, 14, 0)).height == 0     # 09:00 in New York: too early
-    decided = run.decide(no_decisions, flows, dt.datetime(2026, 12, 1, 14, 40))
-    assert decided.row(0, named=True) == {"decided_utc": dt.datetime(2026, 12, 1, 14, 40), "mode": "paper", "flow_date": sessions[-1],
-                                          "flow_usd_m": 120.0, "flow_5d_usd_m": pytest.approx(-1523.1), "btc_usd": 60_000.0}
-    assert run.decide(decided, flows, dt.datetime(2026, 12, 1, 17, 40)).height == 1         # the same session is not decided twice
+    friday = pl.DataFrame({"decided_utc": [dt.datetime(2026, 11, 30, 8, 44)], "mode": ["paper"], "flow_date": [sessions[-2]],
+                           "flow_usd_m": [-389.0], "flow_5d_usd_m": [-2312.6], "btc_usd": [59_473.89]}, schema=run.TABLES["decisions"])
+    assert run.decide(friday, flows, no_log, dt.datetime(2026, 12, 1, 14, 0)).height == 1     # 09:00 in New York: too early
+    decided = run.decide(friday, flows, no_log, dt.datetime(2026, 12, 1, 14, 40))
+    assert decided.row(-1, named=True) == {"decided_utc": dt.datetime(2026, 12, 1, 14, 40), "mode": "paper", "flow_date": sessions[-1],
+                                           "flow_usd_m": 120.0, "flow_5d_usd_m": pytest.approx(-1523.1), "btc_usd": 60_000.0}
+    assert run.decide(decided, flows, no_log, dt.datetime(2026, 12, 1, 17, 40)).height == 2         # the same session is not decided twice
+
+
+def test_a_session_published_late_is_still_traded(monkeypatch: pytest.MonkeyPatch) -> None:
+    """7 to 10 Dec 2026: Monday's flow appeared on Wednesday morning, together with Tuesday's, before Tuesday's entry time."""
+    monkeypatch.setattr(sources, "btc_usd", lambda at: 50_000.0)
+    day = lambda d: dt.date(2026, 12, d)    # noqa: E731
+    flow_log = pl.DataFrame({"seen_utc": [dt.datetime(2026, 12, d) for d in (2, 3, 4, 5)] + [dt.datetime(2026, 12, 9, 11, 44)] * 2,
+                             "flow_date": [day(d) for d in (1, 2, 3, 4, 7, 8)],
+                             "flow_usd_m": [-314.4, 190.2, -715.6, -535.6, 213.9, 418.1]}, schema=run.TABLES["flow_log"])
+    flows = flow_log.tail(5).select("flow_date", "flow_usd_m")                      # the source's five sessions, 2 to 8 Dec
+    decisions = pl.DataFrame({"decided_utc": [dt.datetime(2026, 12, 5, 21, 27)], "mode": ["paper"], "flow_date": [day(4)],
+                              "flow_usd_m": [-535.6], "flow_5d_usd_m": [-1798.9], "btc_usd": [43_498.2]}, schema=run.TABLES["decisions"])
+    decided = run.decide(decisions, flows, flow_log, dt.datetime(2026, 12, 9, 11, 44))    # 8 Dec is not due until 14:30
+    assert decided.row(-1, named=True) == {"decided_utc": dt.datetime(2026, 12, 9, 11, 44), "mode": "paper", "flow_date": day(7),
+                                           "flow_usd_m": 213.9, "flow_5d_usd_m": pytest.approx(-1161.5), "btc_usd": 50_000.0}
+    assert run.decide(decided, flows, flow_log, dt.datetime(2026, 12, 9, 12, 40)).height == decided.height   # one per session
+    later = run.decide(decided, flows, flow_log, dt.datetime(2026, 12, 10, 4, 30))
+    assert later.row(-1, named=True)["flow_date"] == day(8) and later["flow_5d_usd_m"][-1] == pytest.approx(-429.0)
