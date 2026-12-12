@@ -12,7 +12,8 @@ Paper trading of one idea: follow the net flow of the US spot Bitcoin ETFs. **No
 - A session's flow is decided on once, by the first run at or after **09:30 New York time on the next calendar day**
   (Saturday for a Friday session), with the flow table as that run saw it and at the Bitcoin price of that minute.
 - A fill happens only when the side changes. Each fill costs 10 bps. PnL is booked per UTC day.
-- Both are published with role `monitor`: the dashboard shows them and keeps them out of the portfolio totals.
+- `etf_flow_5d_binance` is published with role `portfolio` since 12 Dec 2026 (the owner's decision): the dashboard counts
+  it in the portfolio totals. `etf_flow_1d_binance` stays `monitor`: shown for comparison, kept out of the totals.
 - Prices are Binance spot BTCUSDT, so from the switch to Binance "USD" in this book means Tether (USDT).
 - A short is priced on spot, as a long is. On Binance it would be held in the USDT perpetual, which pays or receives
   funding; the book charges no funding.

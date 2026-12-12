@@ -93,3 +93,8 @@ def test_keep_history_protects_the_new_ids(monkeypatch: pytest.MonkeyPatch, tmp_
     daily = run.daily_results(book.RULES[1], *run.on_binance(run.load("decisions"), run.load("marks")))
     with pytest.raises(RuntimeError, match="would change"):
         run.keep_history(published, daily.with_columns(pnl=pl.col("pnl") + (pl.col("date") == dt.date(2026, 12, 1)) * 0.02))
+
+
+def test_only_the_five_day_rule_is_in_the_portfolio():
+    """The role is per rule: the dashboard adds a `portfolio` rule to its totals and only shows a `monitor` one."""
+    assert {rule.id: rule.role for rule in book.RULES} == {"etf_flow_5d_binance": "portfolio", "etf_flow_1d_binance": "monitor"}

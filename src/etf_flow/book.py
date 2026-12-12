@@ -19,14 +19,15 @@ class Rule:
     id: str
     name: str
     signal: str         # column of the decisions table
+    role: str           # "portfolio": counted in the dashboard's portfolio totals; "monitor": shown for comparison only
     description: str
 
 
 RULES: tuple[Rule, ...] = (
-    Rule("etf_flow_5d_binance", "ETF flow, 5-day sum", "flow_5d_usd_m",
+    Rule("etf_flow_5d_binance", "ETF flow, 5-day sum", "flow_5d_usd_m", "portfolio",   # promoted by the owner on 12 Dec 2026
          "Long 1,000 USD of BTC while the net flow of the US spot Bitcoin ETFs over the last five sessions is positive, "
          "short while it is negative. Decided once per session, from 09:30 New York time on the next calendar day."),
-    Rule("etf_flow_1d_binance", "ETF flow, last session", "flow_usd_m",
+    Rule("etf_flow_1d_binance", "ETF flow, last session", "flow_usd_m", "monitor",
          "Long 1,000 USD of BTC after a session of net inflow into the US spot Bitcoin ETFs, short after a session of "
          "net outflow. Decided once per session, from 09:30 New York time on the next calendar day."),
 )
