@@ -34,7 +34,9 @@ Backtest, 16 Feb 2024 to 28 Nov 2026, after costs, Sharpe on daily PnL times the
 
 ## How it runs
 
-`.github/workflows/paper.yml` runs `python -m etf_flow.run` five times a day. Each run:
+`.github/workflows/paper.yml` runs `python -m etf_flow.run` when GitHub starts it (about twice a day, hours after the
+scheduled times). If the next entry time is at most 11 hours away, the run then waits for it and runs again on time
+(`src/etf_flow/wait.py`). Each run:
 
 1. reads the last five sessions' flows and logs every new or revised number with the time it was seen (`data/flow_log.csv`);
 2. adds one decision if a new session has reached its entry time (`data/decisions.csv`);
@@ -51,6 +53,7 @@ The paper book started flat on 30 Nov 2026 and opens at its first run with the s
 | `src/etf_flow/book.py` | the two rules, the entry clock and the PnL of a book: pure functions |
 | `src/etf_flow/sources.py` | the flow table and the Bitcoin price: public endpoints, no keys |
 | `src/etf_flow/run.py` | the job: log, decide, mark, publish |
+| `src/etf_flow/wait.py` | whether a run waits for the next entry time |
 
 ```
 pip install -e ".[dev]" && pytest -q

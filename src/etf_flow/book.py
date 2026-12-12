@@ -38,6 +38,14 @@ def entry_time(flow_date: dt.date) -> dt.datetime:
     return local.astimezone(dt.timezone.utc).replace(tzinfo=None)
 
 
+def next_entry(now: dt.datetime) -> dt.datetime:
+    """The first entry time (naive UTC) after `now`: 09:30 New York time, Tuesday to Saturday, after a weekday session."""
+    session: dt.date = now.date() - dt.timedelta(days=2)
+    while session.weekday() > 4 or entry_time(session) <= now:
+        session += dt.timedelta(days=1)
+    return entry_time(session)
+
+
 def daily_pnl(decisions: pl.DataFrame, marks: pl.DataFrame, signal: str) -> pl.DataFrame:
     """PnL per UTC day of holding `TICKET_USD` of Bitcoin on the side of the sign of `signal`.
 
