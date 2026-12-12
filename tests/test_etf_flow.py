@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 from pathlib import Path
 
 import polars as pl
@@ -67,3 +68,28 @@ def test_a_session_published_late_is_still_traded(monkeypatch: pytest.MonkeyPatc
     assert run.decide(decided, flows, flow_log, dt.datetime(2026, 12, 9, 12, 40)).height == decided.height   # one per session
     later = run.decide(decided, flows, flow_log, dt.datetime(2026, 12, 10, 4, 30))
     assert later.row(-1, named=True)["flow_date"] == day(8) and later["flow_5d_usd_m"][-1] == pytest.approx(-429.0)
+
+
+def test_binance_ids_reprice_the_backtest_and_carry_the_paper_days_over(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(REPO)
+    assert json.loads(Path("results/index.json").read_text())["strategies"] == ["etf_flow_5d_binance", "etf_flow_1d_binance"]
+    decisions, marks = run.on_binance(run.load("decisions"), run.load("marks"))
+    assert decisions.filter(mode="paper").equals(run.load("decisions").filter(mode="paper"))    # paper prices as traded
+    for rule in book.RULES:
+        daily = run.daily_results(rule, decisions, marks)
+        archived = pl.read_parquet(run.RESULTS / run.former_id(rule) / "daily.parquet")
+        carried = daily.join(archived.filter(mode="paper"), on=["date", "mode"], how="semi")
+        assert carried.equals(archived.filter(mode="paper"))                    # every published paper day, unchanged
+        assert daily.filter(mode="backtest").height == archived.filter(mode="backtest").height
+        run.keep_history(run.RESULTS / rule.id / "daily.parquet", daily)       # what is published is what the code gives
+    backtest_5d = run.daily_results(book.RULES[0], decisions, marks).filter(mode="backtest")
+    assert backtest_5d["pnl"].sum() == pytest.approx(1581.39, abs=0.01) and backtest_5d["n_trades"].sum() == 155
+
+
+def test_keep_history_protects_the_new_ids(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.chdir(REPO)
+    published = tmp_path / "daily.parquet"
+    pl.read_parquet(run.RESULTS / "etf_flow_1d_binance" / "daily.parquet").write_parquet(published)
+    daily = run.daily_results(book.RULES[1], *run.on_binance(run.load("decisions"), run.load("marks")))
+    with pytest.raises(RuntimeError, match="would change"):
+        run.keep_history(published, daily.with_columns(pnl=pl.col("pnl") + (pl.col("date") == dt.date(2026, 12, 1)) * 0.02))

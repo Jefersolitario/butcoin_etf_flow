@@ -2,9 +2,9 @@
   "contract_version": 1,
   "source": "butcoin_etf_flow",
   "strategies": [
-    "etf_flow_5d",
-    "etf_flow_1d"
+    "etf_flow_5d_binance",
+    "etf_flow_1d_binance"
   ],
   "data_through": "2026-12-11",
-  "updated_utc": "2026-12-12T06:44:00Z"
+  "updated_utc": "2026-12-12T10:30:00Z"
 }

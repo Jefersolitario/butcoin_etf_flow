@@ -1,6 +1,7 @@
 """Download Binance spot BTCUSDT prices for every decision minute and every daily mark already in `data/`.
 
-    python research/binance/fetch.py        (from the repository root; run by a GitHub Actions workflow)
+    python research/binance/fetch.py        (from the repository root, on a GitHub runner: it was run once through a
+                                             temporary workflow, binance-fetch.yml, removed before merging)
 
 Writes, next to this file:
     decision_prices.csv  decided_utc, binance_btcusdt: close of the one-minute candle that ends at decided_utc

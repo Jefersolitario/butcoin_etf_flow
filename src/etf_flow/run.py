@@ -5,6 +5,9 @@
 Every run is safe to repeat. A decision is made once per session, by the first run at or after its entry
 time, with the flow table as that run saw it and at the Bitcoin price of that minute. Nothing already
 written is ever changed.
+
+Prices: Binance BTCUSDT from the switch (Dec 2026), Bitstamp before. The stored prices stay as they were; the published
+backtest is repriced on Binance from `data/binance_backtest_*.csv`, the paper book carries its Bitstamp days over.
 """
 from __future__ import annotations
 
@@ -24,6 +27,8 @@ TABLES: dict[str, dict[str, pl.DataType]] = {
                   "flow_usd_m": pl.Float64, "flow_5d_usd_m": pl.Float64, "btc_usd": pl.Float64},
     "marks": {"date": pl.Date, "btc_usd": pl.Float64},                       # price at the end of each UTC day
     "flow_log": {"seen_utc": pl.Datetime("us"), "flow_date": pl.Date, "flow_usd_m": pl.Float64},
+    "binance_backtest_decisions": {"decided_utc": pl.Datetime("us"), "btc_usd": pl.Float64},   # backtest rows only
+    "binance_backtest_marks": {"date": pl.Date, "btc_usd": pl.Float64},
 }
 
 
@@ -65,6 +70,17 @@ def mark(marks: pl.DataFrame, now: dt.datetime) -> pl.DataFrame:
     return pl.concat([marks, pl.DataFrame({"date": unmarked, "btc_usd": closes}, schema=TABLES["marks"])])
 
 
+def former_id(rule: book.Rule) -> str:
+    """The id the rule was published under while priced on Bitstamp; its results are kept as an archive."""
+    return rule.id.removesuffix("_binance")
+
+
+def on_binance(decisions: pl.DataFrame, marks: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """The stored tables with the backtest's prices replaced by Binance's. Paper prices stay as stored."""
+    return (decisions.update(load("binance_backtest_decisions"), on="decided_utc"),
+            marks.update(load("binance_backtest_marks"), on="date"))
+
+
 def daily_results(rule: book.Rule, decisions: pl.DataFrame, marks: pl.DataFrame) -> pl.DataFrame:
     """The rule's backtest book and its paper book, one row per UTC day. Each book starts flat."""
     in_paper = pl.col("date") >= PAPER_START
@@ -99,14 +115,18 @@ def backtest_stats(rule: book.Rule, daily: pl.DataFrame) -> dict[str, object]:
 def publish(decisions: pl.DataFrame, marks: pl.DataFrame, now: dt.datetime) -> None:
     """Write the files the portfolio dashboard reads: index, one manifest and one daily table per rule, a summary."""
     stats: list[dict[str, object]] = []
+    decisions, marks = on_binance(decisions, marks)
     for rule in book.RULES:
         daily = daily_results(rule, decisions, marks)
         folder = RESULTS / rule.id
         folder.mkdir(parents=True, exist_ok=True)
         keep_history(folder / "daily.parquet", daily)
         daily.write_parquet(folder / "daily.parquet")
-        manifest = {"id": rule.id, "name": rule.name, "market": "BTC-USD", "currency": "USD", "days_per_year": 365,
-                    "backtest_start": str(daily["date"].min()), "paper_start": str(PAPER_START), "description": rule.description,
+        switched: dt.date = pl.read_parquet(RESULTS / former_id(rule) / "daily.parquet")["date"].max() + dt.timedelta(days=1)
+        description = (f"{rule.description} Prices come from Binance (BTCUSDT) from {switched}; earlier paper days were priced "
+                       f"on Bitstamp, as published under the former id {former_id(rule)}.")
+        manifest = {"id": rule.id, "name": rule.name, "market": "BTCUSDT", "currency": "USD", "days_per_year": 365,
+                    "backtest_start": str(daily["date"].min()), "paper_start": str(PAPER_START), "description": description,
                     "role": ROLE, "ticket_usd": book.TICKET_USD, "source_repo": "butcoin_etf_flow"}
         (folder / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
         stats.append(backtest_stats(rule, daily))
