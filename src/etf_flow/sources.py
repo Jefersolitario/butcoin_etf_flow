@@ -7,8 +7,7 @@ import polars as pl
 import requests
 
 FLOWS_URL = "https://www.tftc.io/bitcoin-etf-flows/latest.json"
-BITSTAMP_URL = "https://www.bitstamp.net/api/v2/ohlc/btcusd/"
-COINBASE_URL = "https://api.exchange.coinbase.com/products/BTC-USD/candles"
+BINANCE_URL = "https://data-api.binance.vision/api/v3/klines"     # Binance spot public market data
 WHO_WE_ARE = {"User-Agent": "butcoin_etf_flow paper trader (github.com/Jefersolitario/butcoin_etf_flow)"}
 
 
@@ -36,25 +35,12 @@ def recent_flows() -> pl.DataFrame:
 
 
 def btc_usd(at: dt.datetime) -> float:
-    """Bitcoin price at `at` (naive UTC): close of the one-minute candle that ends then. Bitstamp, else Coinbase."""
-    candle_start: int = int(at.replace(tzinfo=dt.timezone.utc).timestamp()) // 60 * 60 - 60
-    errors: list[str] = []
-    for venue in (_bitstamp_close, _coinbase_close):
-        try:
-            return venue(candle_start)
-        except Exception as error:  # noqa: BLE001 - any failure of one venue falls through to the next
-            errors.append(f"{venue.__name__}: {error!r}")
-    raise RuntimeError(f"no Bitcoin price for {at}: {errors}")
+    """Bitcoin price at `at` (naive UTC): close of Binance spot's one-minute BTCUSDT candle that ends then.
 
-
-def _bitstamp_close(candle_start: int) -> float:
-    candles: list[dict] = get_json(BITSTAMP_URL, step=60, limit=1, start=candle_start, end=candle_start)["data"]["ohlc"]
-    (candle,) = [c for c in candles if int(c["timestamp"]) == candle_start]
-    return float(candle["close"])
-
-
-def _coinbase_close(candle_start: int) -> float:
-    minute: str = dt.datetime.fromtimestamp(candle_start, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    candles: list[list[float]] = get_json(COINBASE_URL, granularity=60, start=minute, end=minute)
-    (candle,) = [c for c in candles if c[0] == candle_start]      # [time, low, high, open, close, volume]
+    Priced in Tether (USDT), not US dollars. Binance only: if it does not answer, the run fails and the next one decides late.
+    """
+    candle_start_ms: int = (int(at.replace(tzinfo=dt.timezone.utc).timestamp()) // 60 * 60 - 60) * 1000
+    candles: list[list] = get_json(BINANCE_URL, symbol="BTCUSDT", interval="1m", startTime=candle_start_ms,
+                                   endTime=candle_start_ms, limit=1)
+    (candle,) = [c for c in candles if c[0] == candle_start_ms]    # [open time ms, open, high, low, close, ...]
     return float(candle[4])
