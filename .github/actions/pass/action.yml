@@ -1,0 +1,21 @@
+name: pass
+description: One pass of the job (log, decide, mark, publish), then commit data and results if the data changed.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: |
+        pip install -e .
+        python -m etf_flow.run
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -A data results
+        if git diff --cached --quiet -- data; then
+          echo "Nothing new."
+        else
+          git commit -m "paper: data and results through $(tail -n 1 data/marks.csv | cut -d, -f1)"
+          git push
+        fi

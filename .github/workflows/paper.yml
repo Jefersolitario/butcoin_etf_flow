@@ -1,7 +1,10 @@
 name: paper-trading
 
 # Logs the flow table, decides once per session, marks finished UTC days and commits data and results.
-# Entry is 09:30 New York time: 13:30 UTC in summer, 14:30 UTC in winter. Runs that come early do nothing.
+# Entry is 09:30 New York time: 13:30 UTC in summer, 14:30 UTC in winter.
+# GitHub starts about two scheduled runs a day, hours late, whatever the slots. So every run does its pass at once
+# (the flow log keeps its "first seen" times) and, if the next entry is at most 11 hours away, waits for it in two
+# chained jobs of at most 5.5 hours (a job may last 6) and does the pass again at the entry time.
 on:
   schedule:
     - cron: "40 13,14,17,21 * * *"
@@ -11,29 +14,45 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: paper-trading
-  cancel-in-progress: false
-
 jobs:
-  run:
+  now:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency: { group: paper-trading, cancel-in-progress: false }    # one committing pass at a time
+    outputs:
+      entry: ${{ steps.next.outputs.entry }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -e .
-      - run: python -m etf_flow.run
-      - name: Commit when the data changed
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data results
-          if git diff --cached --quiet -- data; then
-            echo "Nothing new."
-          else
-            git commit -m "paper: data and results through $(tail -n 1 data/marks.csv | cut -d, -f1)"
-            git push
-          fi
+        with: { ref: main }                                             # the newest data, not the commit that triggered
+      - uses: ./.github/actions/pass
+      - id: next
+        run: python -m etf_flow.wait >> "$GITHUB_OUTPUT"                # entry=<unix time>, or nothing: no wait
+
+  wait:                                                                 # holds no lock; a newer waiting run replaces this one
+    needs: now
+    if: needs.now.outputs.entry
+    runs-on: ubuntu-latest
+    timeout-minutes: 335
+    concurrency: { group: paper-wait, cancel-in-progress: true }
+    steps:
+      - run: |                                                          # until the entry, at most 5.5 hours
+          s=$(( ${{ needs.now.outputs.entry }} - $(date +%s) )); sleep $(( s < 0 ? 0 : s > 19800 ? 19800 : s ))
+
+  wait-more:                                                            # the rest of the wait beyond 5.5 hours, if any
+    needs: [now, wait]
+    runs-on: ubuntu-latest
+    timeout-minutes: 335
+    concurrency: { group: paper-wait, cancel-in-progress: true }
+    steps:
+      - run: |                                                          # until the entry, at most 5.5 hours
+          s=$(( ${{ needs.now.outputs.entry }} - $(date +%s) )); sleep $(( s < 0 ? 0 : s > 19800 ? 19800 : s ))
+
+  at-entry:
+    needs: [now, wait-more]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: { group: paper-trading, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: ./.github/actions/pass
