@@ -20,7 +20,6 @@ import polars as pl
 from etf_flow import book, sources
 
 PAPER_START = dt.date(2026, 11, 30)     # first UTC day of the paper book; everything before is the backtest
-ROLE = "monitor"                        # the dashboard shows it and keeps it out of the portfolio totals
 DATA, RESULTS = Path("data"), Path("results")
 TABLES: dict[str, dict[str, pl.DataType]] = {
     "decisions": {"decided_utc": pl.Datetime("us"), "mode": pl.String, "flow_date": pl.Date,
@@ -106,7 +105,7 @@ def backtest_stats(rule: book.Rule, daily: pl.DataFrame) -> dict[str, object]:
     backtest = daily.filter(pl.col("mode") == "backtest")
     pnl, equity = backtest["pnl"], backtest["pnl"].cum_sum()
     downside: float = (pnl.clip(upper_bound=0.0) ** 2).mean() ** 0.5
-    return {"strategy_id": rule.id, "name": rule.name, "paper_traded": True, "role": ROLE,
+    return {"strategy_id": rule.id, "name": rule.name, "paper_traded": True, "role": rule.role,
             "start": backtest["date"].min(), "end": backtest["date"].max(), "buys": int(backtest["n_trades"].sum()),
             "pnl": pnl.sum(), "sharpe": pnl.mean() / pnl.std() * 365 ** 0.5, "sortino": pnl.mean() / downside * 365 ** 0.5,
             "max_dd": (equity.cum_max().clip(lower_bound=0.0) - equity).max()}
@@ -127,7 +126,7 @@ def publish(decisions: pl.DataFrame, marks: pl.DataFrame, now: dt.datetime) -> N
                        f"on Bitstamp, as published under the former id {former_id(rule)}.")
         manifest = {"id": rule.id, "name": rule.name, "market": "BTCUSDT", "currency": "USD", "days_per_year": 365,
                     "backtest_start": str(daily["date"].min()), "paper_start": str(PAPER_START), "description": description,
-                    "role": ROLE, "ticket_usd": book.TICKET_USD, "source_repo": "butcoin_etf_flow"}
+                    "role": rule.role, "ticket_usd": book.TICKET_USD, "source_repo": "butcoin_etf_flow"}
         (folder / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
         stats.append(backtest_stats(rule, daily))
     pl.DataFrame(stats).write_parquet(RESULTS / "backtest_summary.parquet")
