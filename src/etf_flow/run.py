@@ -37,16 +37,22 @@ def log_flows(flow_log: pl.DataFrame, flows: pl.DataFrame, now: dt.datetime) -> 
     return pl.concat([flow_log, unseen.select(pl.lit(now).alias("seen_utc"), "flow_date", "flow_usd_m")])
 
 
-def decide(decisions: pl.DataFrame, flows: pl.DataFrame, now: dt.datetime) -> pl.DataFrame:
-    """Add one paper decision when a session newer than the last one decided has reached its entry time."""
-    newest_session: dt.date = flows["flow_date"][-1]
-    last_decided: dt.date | None = decisions.filter(pl.col("mode") == "paper")["flow_date"].max()
-    too_early = now.date() < PAPER_START or now < book.entry_time(newest_session)
-    if too_early or (last_decided is not None and newest_session <= last_decided):
+def decide(decisions: pl.DataFrame, flows: pl.DataFrame, flow_log: pl.DataFrame, now: dt.datetime) -> pl.DataFrame:
+    """Add one paper decision: the newest session that has reached its entry time and is newer than the last one decided.
+
+    A newer session already in the table but not yet due does not hide an older one that is due (a late publication).
+    The table holds five sessions only, so the five-session sum takes older ones from the log (latest value seen).
+    """
+    last_decided: dt.date = decisions.filter(pl.col("mode") == "paper")["flow_date"].max() or dt.date.min
+    logged = flow_log.sort("seen_utc").group_by("flow_date").last().select(flows.columns)
+    sessions = pl.concat([flows, logged]).unique("flow_date", keep="first").sort("flow_date")   # the table's values win
+    due = [day for day in sessions["flow_date"] if last_decided < day and book.entry_time(day) <= now]
+    if now.date() < PAPER_START or not due:
         return decisions
+    last_five = sessions.filter(pl.col("flow_date") <= due[-1]).tail(5)
     decision = pl.DataFrame({
-        "decided_utc": [now], "mode": ["paper"], "flow_date": [newest_session],
-        "flow_usd_m": [flows["flow_usd_m"][-1]], "flow_5d_usd_m": [flows["flow_usd_m"].sum()],
+        "decided_utc": [now], "mode": ["paper"], "flow_date": [due[-1]],
+        "flow_usd_m": [last_five["flow_usd_m"][-1]], "flow_5d_usd_m": [last_five["flow_usd_m"].sum()],
         "btc_usd": [sources.btc_usd(now)],
     }, schema=TABLES["decisions"])
     return pl.concat([decisions, decision])
@@ -114,7 +120,7 @@ def main() -> None:
     now: dt.datetime = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None, second=0, microsecond=0)
     flows = sources.recent_flows()
     flow_log = log_flows(load("flow_log"), flows, now)
-    decisions = decide(load("decisions"), flows, now)
+    decisions = decide(load("decisions"), flows, flow_log, now)
     marks = mark(load("marks"), now)
     publish(decisions, marks, now)                      # raises before anything is saved if history would change
     for table, rows in (("flow_log", flow_log), ("decisions", decisions), ("marks", marks)):

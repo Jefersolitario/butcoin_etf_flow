@@ -37,7 +37,8 @@ Backtest, 16 Feb 2024 to 28 Nov 2026, after costs, Sharpe on daily PnL times the
 `.github/workflows/paper.yml` runs `python -m etf_flow.run` five times a day. Each run:
 
 1. reads the last five sessions' flows and logs every new or revised number with the time it was seen (`data/flow_log.csv`);
-2. adds one decision if a new session has reached its entry time (`data/decisions.csv`);
+2. adds one decision for the newest session that has reached its entry time and is newer than the last one decided
+   (`data/decisions.csv`): a session published late is traded at the first run after it appears, even if a newer one is already out;
 3. adds the closing price of every finished UTC day (`data/marks.csv`);
 4. rewrites `results/` in the format the [portfolio dashboard](https://github.com/Jefersolitario/portfolio-trading-strategies)
    reads, and refuses to if a published day would change.
